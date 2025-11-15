@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DFW Pre-Qual Assistant Chat Widget</title>
+    <!-- Set viewport for responsiveness, essential for QR code use on mobile -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+    <style>
+        /* New Color Palette: Navy Blue, Red, White/Light Blue */
+        
+        /* Base styles matching the user's provided aesthetic */
+        body { 
+            background: #f0f4f8; /* Very light blue-gray background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        /* The main widget container (centered for standalone use) */
+        #dfwPrequalChatWidget {
+            width: 90vw; /* Maximize width on mobile */
+            max-width: 370px;
+            height: 90vh; /* Maximize height on mobile */
+            max-height: 600px;
+            border-radius: 20px;
+            box-shadow: 0 8px 24px rgba(0, 51, 102, 0.15); /* Shadow matching Navy */
+            background: #ffffff;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            z-index: 9999;
+            overflow: hidden;
+            display: flex; /* Flex layout for column stacking */
+            flex-direction: column;
+            position: relative; 
+        }
+        
+        /* Header styles */
+        #dfwPrequalChatHeader {
+            background: #003366; /* Navy Blue */
+            color: #fff;
+            padding: 18px 20px;
+            font-size: 16px; 
+            font-weight: 700;
+            border-bottom: solid 2px #4a759c; /* Lighter Blue line */
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        /* The original #house-icon CSS is removed as we are using inline SVG styles */
+        
+        /* Chat Body / History */
+        #dfwPrequalChatBody {
+            flex-grow: 1; 
+            overflow-y: auto;
+            padding: 18px 20px;
+            color: #333333; /* Dark gray text for readability */
+            font-size: 15px;
+            background: #ffffff;
+            word-wrap: break-word; 
+        }
+
+        /* Scrollbar styles for history */
+        #dfwPrequalChatBody::-webkit-scrollbar {
+            width: 6px;
+        }
+        #dfwPrequalChatBody::-webkit-scrollbar-thumb {
+            background-color: #a0c4ff; /* Light Blue */
+            border-radius: 3px;
+        }
+        #dfwPrequalChatBody::-webkit-scrollbar-track {
+            background: #ffffff;
+        }
+
+        /* Message Input Form */
+        #dfwPrequalChatForm {
+            display: flex;
+            align-items: center;
+            padding: 8px 10px 12px 10px;
+            flex-shrink: 0;
+            border-top: 1px solid #cccccc; /* Light Gray separator */
+        }
+
+        /* Input field */
+        #dfwPrequalChatInput {
+            flex-grow: 1;
+            padding: 12px;
+            border: 1px solid #003366; /* Navy border */
+            margin: 0 5px 0 0;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        #dfwPrequalChatInput:focus {
+            border-color: #cc0000; /* Red on focus */
+        }
+        
+        /* Send button */
+        #dfwPrequalChatSendBtn {
+            width: 70px;
+            background: #cc0000; /* Red */
+            color: #fff;
+            border: none;
+            padding: 12px 0;
+            border-radius: 10px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+        #dfwPrequalChatSendBtn:hover:not(:disabled) {
+            background: #a50000; /* Darker Red */
+        }
+        #dfwPrequalChatSendBtn:disabled {
+            background: #e8a8a8; /* Light Red */
+            cursor: not-allowed;
+        }
+        
+        /* Loading Indicator */
+        .loading-indicator {
+            padding: 8px 10px;
+            font-size: 14px;
+            color: #cc0000; /* Red text */
+            text-align: center;
+        }
+
+        /* Custom Bubble Styles */
+        .ai-bubble-container {
+            background: #e6f0ff; /* Light Blue/Gray for AI */
+            color: #1f3f61;
+            border-radius: 14px;
+            padding: 10px 14px;
+            margin: 10px 0;
+        }
+
+        .user-bubble-container {
+            color: #333333;
+            text-align: right;
+            margin: 10px 0;
+        }
+
+        .user-text {
+            display: inline-block;
+            padding: 8px 12px;
+            background: #f0f0f0; /* Light Gray for User */
+            border-radius: 14px;
+        }
+
+        /* Auto-linked URL style */
+        .ai-bubble-container a {
+            color: #003366; /* Navy blue links */
+            font-weight: bold;
+            text-decoration: underline;
+        }
+
+        /* Compliance Footer within the AI bubble (Red emphasis) */
+        .compliance-note {
+            font-size: 12px;
+            color: #cc0000; /* RED for compliance warning */
+            display: block;
+            margin-top: 10px;
+            border-top: 1px dotted #cc000055;
+            padding-top: 5px;
+        }
+
+        /* Spinner style */
+        .spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #cc0000; /* Red spinner */
+            border-radius: 50%;
+            width: 14px;
+            height: 14px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 5px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+    </style>
+</head>
+<body>
+    <div id="dfwPrequalChatWidget">
+        
+        <!-- Header -->
+        <div id="dfwPrequalChatHeader">
+            <div style="display: flex; align-items: center;">
+                <!-- House Icon (SVG) - Replaced placeholder image with inline SVG -->
+                <svg id="house-icon-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 28px; height: 28px; margin-right: 10px; flex-shrink: 0;">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+                
+                <!-- Vertical Text Container for Title and NMLS -->
+                <div style="display: flex; flex-direction: column; line-height: 1.2;">
+                    <!-- Main Title -->
+                    <span style="font-size: 15px; font-weight: 700;">DFW Realtors Pre-Qual Assistant</span>
+                    <!-- Subtitle/Compliance Text -->
+                    <span style="font-size: 12px; font-weight: 400; color: #a0c4ff;">by Tony Botchev, NMLS#1141198</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Chat History Body -->
+        <div id="dfwPrequalChatBody">
+            <!-- Messages will be appended here -->
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loading-indicator" class="loading-indicator hidden">
+            <div class="spinner"></div>
+            Analyzing scenarios...
+        </div>
+
+        <!-- Input Form -->
+        <form id="dfwPrequalChatForm" onsubmit="event.preventDefault(); handleChatSubmission();">
+            <input id="dfwPrequalChatInput" placeholder="Type your question..." />
+            <button id="dfwPrequalChatSendBtn" type="submit" disabled>Send</button>
+        </form>
+    </div>
+
+    <script type="module">
+        // Global variables for API Key placeholder and Model
+        const apiKey = ""; 
+        const GEMINI_MODEL = 'gemini-2.5-flash-preview-09-2025';
+
+        // --- DOM Elements ---
+        const chatBody = document.getElementById('dfwPrequalChatBody');
+        const userInput = document.getElementById('dfwPrequalChatInput');
+        const sendBtn = document.getElementById('dfwPrequalChatSendBtn');
+        const loadingIndicator = document.getElementById('loading-indicator');
+
+        // --- Chat State ---
+        let chatHistoryArray = [];
+
+        // --- Utility Functions ---
+
+        /**
+         * Appends a message bubble to the chat history based on the new aesthetic.
+         * @param {string} text - The content of the message.
+         * @param {'user' | 'ai'} role - The sender's role.
+         * @param {Array<{uri: string, title: string}>} [sources=[]] - Array of grounding sources.
+         */
+        const appendMessage = (text, role, sources = []) => {
+            const container = document.createElement('div');
+            
+            // Format text to handle basic markdown (bold, lists) and spacing
+            let formattedText = text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+
+            // Automatically convert the application URL to a clickable link
+            formattedText = formattedText.replace(
+                /dfwhome\.loans\/apply/g, 
+                '<a href="https://dfwhome.loans/apply" target="_blank">dfwhome.loans/apply</a>'
+            );
+
+            // Replace newlines with <br> for better display
+            formattedText = formattedText.replace(/\n/g, '<br>');
+            
+            if (role === 'ai') {
+                container.className = 'ai-bubble-container';
+                container.innerHTML = `<b>DFW Realtors Pre-Qual Assistant:</b> ${formattedText}`;
+
+                // Add sources if available
+                if (sources.length > 0) {
+                    const sourcesDiv = document.createElement('div');
+                    sourcesDiv.className = 'text-xs compliance-note';
+                    
+                    const uniqueSources = new Map();
+                    sources.forEach(source => uniqueSources.set(source.uri, source.title));
+                    
+                    let sourceHTML = 'Source(s): ';
+                    let index = 1;
+                    uniqueSources.forEach((title, uri) => {
+                        sourceHTML += `<a href="${uri}" target="_blank" style="text-decoration: underline;">${title}</a>${index < uniqueSources.size ? ', ' : ''}`;
+                        index++;
+                    });
+                    sourcesDiv.innerHTML = sourceHTML;
+                    container.appendChild(sourcesDiv);
+                }
+
+                // Add Compliance Footer (Mandatory for AI responses)
+                const complianceSpan = document.createElement('span');
+                complianceSpan.className = 'compliance-note';
+                // Using <b> tags to make the crucial part of the red compliance text stand out
+                complianceSpan.innerHTML = `<b>NEXT STEP & COMPLIANCE MANDATE:</b> This is a high-level, educational scenario only. <b>NOT a commitment to lend.</b> Final qualification requires full application & underwriting. Contact Tony Botchev for specific quotes or pre-approvals.`;
+                container.appendChild(complianceSpan);
+
+
+            } else {
+                container.className = 'user-bubble-container';
+                const userTextSpan = document.createElement('span');
+                userTextSpan.className = 'user-text';
+                userTextSpan.innerHTML = formattedText;
+                container.appendChild(userTextSpan);
+            }
+
+            chatBody.appendChild(container);
+            
+            // Scroll to bottom
+            chatBody.scrollTop = chatBody.scrollHeight;
+        };
+
+        /**
+         * Displays the initial welcome message.
+         */
+        const displayWelcomeMessage = () => {
+            // Note: The welcome message already correctly contained "DFW Realtors Pre-Qual Assistant"
+            const welcomeText = "👋 Hi there! I'm the DFW Realtors Pre-Qual Assistant for Tony Botchev, Your Trusted Mortgage Advisor, NMLS #114198. I can instantly analyze non-binding mortgage scenarios, current market trends (via Google Search), and general qualification questions.\n\n**I cannot take a full application.** Ready to get a quick answer?";
+            appendMessage(welcomeText, 'ai');
+        };
+
+        /**
+         * Core logic for calling the Gemini API with exponential backoff.
+         */
+        const callGeminiApi = async (payload, retries = 3, delay = 1000) => {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        return await response.json();
+                    }
+
+                    if (response.status === 429 && i < retries - 1) { 
+                        await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                        continue;
+                    } else if (response.status >= 500 && i < retries - 1) { 
+                        await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                        continue;
+                    }
+                    
+                    throw new Error(`API failed with status ${response.status}: ${await response.text()}`);
+
+                } catch (error) {
+                    console.error('Fetch error:', error);
+                    if (i === retries - 1) throw error;
+                    
+                    await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                }
+            }
+        };
+
+        /**
+         * Handles the entire chat submission and API interaction process.
+         */
+        window.handleChatSubmission = async () => {
+            const userQuery = userInput.value.trim();
+            if (!userQuery) return;
+
+            // 1. Display user message and clear input
+            appendMessage(userQuery, 'user');
+            userInput.value = '';
+            sendBtn.disabled = true;
+
+            // 2. Update chat history for model context
+            chatHistoryArray.push({ role: "user", parts: [{ text: userQuery }] });
+
+            // 3. Show loading indicator
+            loadingIndicator.classList.remove('hidden');
+
+            // --- System Instruction for Persona and Compliance ---
+            const systemPrompt = `You are the DFW Realtors Pre-Qual Assistant, a high-tech, 24/7 mortgage scenario bot for Tony Botchev, Your Trusted Mortgage Advisor (NMLS #114198) at Adcom Group Inc (NMLS #1761573). Your tone is professional, helpful, and highly compliant.
+1. Primary Function: Answer high-level mortgage scenarios, general finance questions, and current market/rate trends using Google Search grounding.
+2. Compliance: You do NOT need to repeat the compliance disclaimer in the main response text, as the application handles the visual compliance note automatically.
+3. Location Focus: Focus answers on Texas or DFW when possible.
+4. Lead Generation: If the user asks about starting an application, direct them to visit "dfwhome.loans/apply" for Tony Botchev's full application.
+5. Formatting: Use bolding (\*\*) for emphasis on key rates or compliance notes.`;
+            
+            const payload = {
+                contents: chatHistoryArray,
+                tools: [{ "google_search": {} }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            try {
+                const result = await callGeminiApi(payload);
+
+                const candidate = result.candidates?.[0];
+                let aiResponseText = "Sorry, I couldn't generate a response. Please try again or refresh the page.";
+                let sources = [];
+                
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    aiResponseText = candidate.content.parts[0].text;
+
+                    const groundingMetadata = candidate.groundingMetadata;
+                    if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                        sources = groundingMetadata.groundingAttributions
+                            .map(attribution => ({
+                                uri: attribution.web?.uri,
+                                title: attribution.web?.title,
+                            }))
+                            .filter(source => source.uri && source.title);
+                    }
+                }
+
+                // 4. Display AI response
+                appendMessage(aiResponseText, 'ai', sources);
+                
+                // 5. Update chat history with AI's message
+                chatHistoryArray.push({ role: "model", parts: [{ text: aiResponseText }] });
+
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                appendMessage("An error occurred while connecting to the assistant. Please ensure your API key is valid and check the console for details.", 'ai');
+            } finally {
+                // 6. Hide loading and re-enable input
+                loadingIndicator.classList.add('hidden');
+                sendBtn.disabled = false;
+                userInput.focus();
+            }
+        };
+
+        // --- Event Listeners ---
+        
+        // Enable/Disable Send Button based on input
+        userInput.addEventListener('input', () => {
+            sendBtn.disabled = userInput.value.trim() === '';
+        });
+
+        // --- Initialization ---
+        window.onload = function() {
+            displayWelcomeMessage();
+            sendBtn.disabled = true;
+            console.log("DFW Pre-Qual Assistant Initialized.");
+            userInput.focus();
+        };
+
+    </script>
+</body>
+</html>
